@@ -1008,3 +1008,40 @@ exports.reconcilePayment = async (req, res) => {
     return res.status(500).json({ success: false, message: err.message });
   }
 };
+// ─── USER: check (and if paid, settle) my own activation ─────────────────────
+exports.checkActivation = async (req, res) => {
+  try {
+    const db  = getDb();
+    const uid = req.user.uid;
+    const userRef = db.collection("users").doc(uid);
+
+    let snap = await userRef.get();
+    if (!snap.exists) return res.status(404).json({ success: false, message: "User not found." });
+    let user = snap.data();
+
+    if (!user.isActivated) {
+      const reference = req.body?.reference || user.pendingActivationRef;
+      // only allow settling a reference that belongs to this user
+      if (reference && uidFromRef(reference, "PE-ACT-") === uid) {
+        try {
+          const { data: v } = await flw.get(
+            `/transactions/verify_by_reference?tx_ref=${encodeURIComponent(reference)}`
+          );
+          if (v.status === "success" && v.data?.status === "successful") {
+            await settleFlutterwaveTransaction(db, v.data);
+            snap = await userRef.get();
+            user = snap.data();
+          }
+        } catch (e) {
+          console.log("check-activation: not settled yet:", e.response?.data?.message || e.message);
+        }
+      }
+    }
+
+    const { passwordHash, ...safe } = user;
+    return res.json({ success: true, data: { isActivated: !!user.isActivated, user: { uid, ...safe } } });
+  } catch (err) {
+    console.error("checkActivation error:", err);
+    return res.status(500).json({ success: false, message: "Server error." });
+  }
+};

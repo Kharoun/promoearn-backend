@@ -24,6 +24,7 @@ const {
   verifyReactivation,
   manualActivation,
   requestReactivation,
+  checkActivation,
 } = require('../controllers/paymentsController');
 
 // ── Public routes (no auth — user is banned so they have no token) ──
@@ -42,6 +43,7 @@ router.post("/flw-webhook", flutterwaveWebhook);
 // Protected routes
 router.post("/create-checkout",  protect, createCheckout);
 router.post("/verify-payment",   protect, verifyPayment);
+router.post("/check-activation", protect, checkActivation);
 router.post('/request-reactivation', requestReactivation);
 router.get("/transactions",      protect, getTransactions);
 router.post("/withdraw",         protect, requestWithdrawal);
