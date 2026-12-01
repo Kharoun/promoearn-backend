@@ -16,7 +16,7 @@ const PRICE_PER_SLOT = 0.013;
 const FEE_PCT = 0.15;
 const HIDDEN_FEE = 0.67;
 const MIN_SLOTS = 100;
-const ALLOWED_TYPES = ["likes","followers","views","signup","comments","shares","downloads","clicks"];
+const ALLOWED_TYPES = ["likes","followers","views","signup","comments","shares","downloads","clicks","custom"];
 const r2 = (n) => Math.round(n * 100) / 100;
 
 const priceFor = (slots) => {
@@ -55,7 +55,7 @@ router.post("/submit", verifyToken, async (req, res) => {
 
     const {
       brandName, taskType, pageLink, description, mediaNote, contactEmail,
-      mediaUrls, mediaCount, userDisplayName, userUsername, payWith,
+      mediaUrls, mediaCount, userDisplayName, userUsername, payWith, customGoal,
     } = req.body;
     const uid   = req.user.uid;                 // never trust the body for this
     const slots = parseInt(req.body.slots) || 0;
@@ -64,6 +64,8 @@ router.post("/submit", verifyToken, async (req, res) => {
       return res.status(400).json({ success: false, message: "Missing required fields." });
     if (!ALLOWED_TYPES.includes(taskType))
       return res.status(400).json({ success: false, message: "Invalid goal." });
+    if (taskType === "custom" && !String(customGoal || "").trim())
+      return res.status(400).json({ success: false, message: "Please describe what you want people to do." });
     if (slots < MIN_SLOTS)
       return res.status(400).json({ success: false, message: `Minimum is ${MIN_SLOTS} people.` });
 
@@ -91,6 +93,7 @@ router.post("/submit", verifyToken, async (req, res) => {
       adType: req.body.adType || "business",
       businessCategory: req.body.businessCategory || "",
       platform: req.body.platform || "",
+      customGoal: taskType === "custom" ? String(customGoal).trim().slice(0, 200) : "",
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     };

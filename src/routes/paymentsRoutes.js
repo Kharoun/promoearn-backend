@@ -49,6 +49,7 @@ router.get("/transactions",      protect, getTransactions);
 router.post("/withdraw",         protect, requestWithdrawal);
 router.post("/manual-activation", protect, manualActivation);
 // GET /api/v1/admin/pending-activations
+router.get("/recent-withdrawals", protect, getRecentWithdrawals);
 router.get("/pending-activations", protect, isAdmin, async (req, res) => {
   try {
     const db   = getDb();

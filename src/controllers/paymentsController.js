@@ -1045,3 +1045,37 @@ exports.checkActivation = async (req, res) => {
     return res.status(500).json({ success: false, message: "Server error." });
   }
 };
+// ─── PUBLIC SHOWCASE: recent completed withdrawals (masked) ───────────────────
+exports.getRecentWithdrawals = async (req, res) => {
+  try {
+    const snap = await getDb().collection("payments")
+      .where("status", "==", "completed")
+      .orderBy("approvedAt", "desc")
+      .limit(15)
+      .get();
+
+    const mask = (name = "") => {
+      const p = String(name).trim().split(/\s+/).filter(Boolean);
+      if (!p.length) return "User";
+      const first = p[0].slice(0, 2) + "***";
+      return p.length > 1 ? `${first} ${p[p.length - 1][0]}.` : first;
+    };
+
+    const items = snap.docs
+      .map((d) => {
+        const p = d.data();
+        return {
+          name: mask(p.accountName),
+          amount: Number((p.amountAfterFee || p.amount || 0).toFixed(2)),
+          bank: p.bankName || "Bank",
+          at: (p.approvedAt?.toDate?.() || new Date()).getTime(),
+        };
+      })
+      .filter((x) => x.amount > 0);
+
+    return res.json({ success: true, data: { items } });
+  } catch (err) {
+    console.error("recent withdrawals error:", err.message);
+    return res.json({ success: true, data: { items: [] } });
+  }
+};
