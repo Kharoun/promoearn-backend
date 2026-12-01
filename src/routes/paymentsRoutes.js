@@ -25,6 +25,7 @@ const {
   manualActivation,
   requestReactivation,
   checkActivation,
+  getRecentWithdrawals,   // ← add this
 } = require('../controllers/paymentsController');
 
 // ── Public routes (no auth — user is banned so they have no token) ──
