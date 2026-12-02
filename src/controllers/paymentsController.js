@@ -1050,8 +1050,7 @@ exports.getRecentWithdrawals = async (req, res) => {
   try {
     const snap = await getDb().collection("payments")
       .where("status", "==", "completed")
-      .orderBy("approvedAt", "desc")
-      .limit(15)
+      .limit(50)
       .get();
 
     const mask = (name = "") => {
@@ -1064,18 +1063,21 @@ exports.getRecentWithdrawals = async (req, res) => {
     const items = snap.docs
       .map((d) => {
         const p = d.data();
+        const t = (p.approvedAt || p.updatedAt || p.createdAt)?.toDate?.() || new Date();
         return {
           name: mask(p.accountName),
-          amount: Number((p.amountAfterFee || p.amount || 0).toFixed(2)),
+          amount: Number(Number(p.amountAfterFee || p.amount || 0).toFixed(2)),
           bank: p.bankName || "Bank",
-          at: (p.approvedAt?.toDate?.() || new Date()).getTime(),
+          at: t.getTime(),
         };
       })
-      .filter((x) => x.amount > 0);
+      .filter((x) => x.amount > 0)
+      .sort((a, b) => b.at - a.at)
+      .slice(0, 15);
 
     return res.json({ success: true, data: { items } });
   } catch (err) {
-    console.error("recent withdrawals error:", err.message);
-    return res.json({ success: true, data: { items: [] } });
+    console.error("recent withdrawals error:", err);
+    return res.status(500).json({ success: false, message: err.message });
   }
 };
